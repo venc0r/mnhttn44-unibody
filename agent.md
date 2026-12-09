@@ -98,8 +98,8 @@ Docs: https://zmk.dev/docs/development/hardware-integration/shift-registers
    2 layers, no zones yet, outline with 3 mm corner radius from `layout.json`, origin offset
    (8.35, 20) mm so the board sits centred on the A4 landscape sheet (6.35 mm side, 10 mm top/bottom
    margin) and prints 1:1 from KiCad. Not yet: GND zones, silkscreen labels.
-5. **Firmware** (shield written 2026-11-22, not built yet): ZMK v0.3 module in this repo
-   (`zephyr/module.yml`, `board_root: zmk-config`), shield `mnhttn48_unibody` for `xiao_ble` in
+5. **Firmware** (shield written 2026-11-22, built and tested on the board 2026-12-10): ZMK v0.3 module in this repo
+   (`zephyr/module.yml`, `board_root: zmk-config`), shield `mnhttn48_unibody` for `seeeduino_xiao_ble` in
    `zmk-config/boards/shields/mnhttn48_unibody/` with an example keymap (user: the real layout lives
    in `~/Documents/git/github/venc0r/zmk-config`, here an example is enough). Overlay: 595 on
    `&xiao_spi` with cs-gpios D9, MISO removed from `spi2_default` / `spi2_sleep` (D9 is the
@@ -108,7 +108,7 @@ Docs: https://zmk.dev/docs/development/hardware-integration/shift-registers
    `tools/gen_zmk.py` generates `mnhttn48_unibody-layouts.dtsi` (matrix transform 8 x 6, physical
    layout, 1u = 18 mm, ZMK rotation = -KiCad rotation). zmk-config (branch colemak, user's choice):
    `config/west.yml` pulls `venc0r/mnhttn48-unibody@main`, `build.yaml` builds
-   `xiao_ble` + `mnhttn48_unibody`, `config/mnhttn48_unibody.keymap` / `.conf` are the mnhttn ones
+   `seeeduino_xiao_ble` + `mnhttn48_unibody`, `config/mnhttn48_unibody.keymap` / `.conf` are the mnhttn ones
    with the thumb row cut to TAB, SPACE | BSPC, RET (the four LSHFT in the middle and the adjust
    layer's F11/F12 on them are gone). CI builds only after this repo is pushed and merged to main;
    no local build (no docker here, `bin/build.sh` there only builds the nice!nano splits).
@@ -116,6 +116,22 @@ Docs: https://zmk.dev/docs/development/hardware-integration/shift-registers
    (P0.02, P0.03, P0.28, P0.29, P0.04, P0.05), COL_0..7 on 595 QA..QH, SCK D8 (P1.13), MOSI D10
    (P1.15), CS on D9 (P1.14), which is the XIAO SPI's default MISO: the shield's SPI pinctrl must
    leave P1.14 out and use it as the cs-gpio.
+   Gotchas from the bring-up (2026-12-09/10):
+   * Board name: in ZMK v0.3 (Zephyr 3.5) the XIAO is `seeeduino_xiao_ble`; ZMK's
+     `app/boards/seeeduino_xiao_ble.conf` turns on `ZMK_USB` / `ZMK_BLE` and the console off.
+     `xiao_ble` is the plain Zephyr board and builds without error, but without ZMK USB/BLE
+     (macOS sees only a CDC ACM port); even with both forced on, `USB_DEVICE_INITIALIZE_AT_BOOT`
+     makes ZMK's `usb_enable` fail and output stays on BLE ("no active address for current profile").
+   * Keyboard name max 15 characters with BLE on: Zephyr asserts
+     `DEVICE_NAME_LEN < CONFIG_BT_DEVICE_NAME_MAX`. Now "mnhTTn44 uni" (user, 2026-12-10, the
+     board has 44 keys; shield and repo keep the 48 name).
+   * `Failed to set output 0 to 0: -11` in the USB log is harmless: the 595 driver refuses SPI
+     from the kscan interrupt (`-EWOULDBLOCK`), so only the first scan after a wake sees every
+     column high, debouncing drops it. The re-gret runs the same setup. No polling needed.
+   * Debugging: a `zmk-usb-logging` build (snippet in `build.yaml`), then `cat /dev/cu.usbmodem*`
+     shows `Row: r, col: c, position: p` for every key. 3V3 on a row pin presses the whole row.
+   * Hardware: D0/D1 at the XIAO had a solder bridge (160 ohm at first, then hard), it showed up as
+     pinky and ring keys pressing together. The castellated pads are 0.74 mm apart, check them.
 6. **Docs**: README, build guide delta (solder pins from the top only, 595 placement), mat spec.
 
 ## Reference numbers
@@ -264,7 +280,8 @@ Notebooks (`tools/notebooks.json`, origin = top left corner of the keyboard well
   at JLCPCB was cancelled the same day, because the board covered Touch ID (the outline only
   had the trackpad cut out, `layout.py` checks keep-outs against the keys, not the outline).
   A window above Touch ID is cut out now; PCB ordered again 2026-11-22 (1.6 mm) from the fab
-  files of this state. Next: assembly, first firmware build.
+  files of this state. Board arrived; XIAO, 595 and diodes soldered and the firmware tested over USB 2026-12-10
+  (see Firmware above). Next: switches, battery, BLE test.
 
 - Later, once keycaps exist: keycap top vs deck on both notebooks; rest pads only after that
   (user, 2026-11-22: no thoughts on pads for now).
