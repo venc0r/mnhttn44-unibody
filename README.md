@@ -102,7 +102,7 @@ manifest:
     - name: venc0r
       url-base: https://github.com/venc0r
   projects:
-    - name: mnhttn48-unibody
+    - name: mnhttn44-unibody
       remote: venc0r
       revision: main
 ```

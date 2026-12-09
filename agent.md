@@ -107,7 +107,7 @@ Docs: https://zmk.dev/docs/development/hardware-integration/shift-registers
    sends MSB first, so pin 0 = QA) and row-gpios D0..D5 pulled down, `wakeup-source`.
    `tools/gen_zmk.py` generates `mnhttn48_unibody-layouts.dtsi` (matrix transform 8 x 6, physical
    layout, 1u = 18 mm, ZMK rotation = -KiCad rotation). zmk-config (branch colemak, user's choice):
-   `config/west.yml` pulls `venc0r/mnhttn48-unibody@main`, `build.yaml` builds
+   `config/west.yml` pulls `venc0r/mnhttn44-unibody@main` (repo renamed from mnhttn48-unibody 2026-12-10), `build.yaml` builds
    `seeeduino_xiao_ble` + `mnhttn48_unibody`, `config/mnhttn48_unibody.keymap` / `.conf` are the mnhttn ones
    with the thumb row cut to TAB, SPACE | BSPC, RET (the four LSHFT in the middle and the adjust
    layer's F11/F12 on them are gone). CI builds only after this repo is pushed and merged to main;
