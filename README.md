@@ -10,7 +10,9 @@ made to sit on top of a notebook keyboard (Dell XPS 13 9300, MacBook Pro 14 2026
 * 1.6 mm PCB with a flat underside, rests on the deck above the keyboard and on the palm rest
   beside the trackpad, so the notebook keys are never touched
 
-Status: PCB (1.6 mm, with Touch ID window) and parts ordered 2026-11-22, ZMK shield written but not built yet, see [agent.md](agent.md).
+Status: PCB (1.6 mm, with Touch ID window) built, controller, shift register and diodes soldered,
+firmware tested over USB with all key positions bridged by hand (2026-12-10). Switches and battery
+next, see [agent.md](agent.md).
 
 ## Layout
 mnhTTn48 key positions are the source of truth (`tools/keys-mnhttn48.json`, extracted from the
@@ -89,7 +91,7 @@ Order 2 layers, 1.6 mm thickness, 284.3 x 190 mm.
 Unchanged, use the [mnhTTn48 keycaps](https://github.com/venc0r/mnhttn/tree/main/keycaps).
 
 ## Firmware
-ZMK v0.3, shield `mnhttn48_unibody` for the `xiao_ble` board. This repo is a ZMK module
+ZMK v0.3, shield `mnhttn48_unibody` for the `seeeduino_xiao_ble` board. This repo is a ZMK module
 (`zephyr/module.yml`, shield in [zmk-config/boards/shields/mnhttn48_unibody](zmk-config/boards/shields/mnhttn48_unibody/)),
 like the re-gret. The shield ships an example keymap, your own keymap lives in your zmk-config.
 Add the module to `config/west.yml` there:
@@ -109,9 +111,13 @@ and the build to `build.yaml`:
 
 ```yaml
 include:
-  - board: xiao_ble
+  - board: seeeduino_xiao_ble
     shield: mnhttn48_unibody
 ```
+
+`seeeduino_xiao_ble` is ZMK v0.3's name for the XIAO nRF52840. `xiao_ble` builds as well, but it is the
+plain Zephyr board: USB starts at boot for a serial console, ZMK's USB and BLE stay off and the
+keyboard sends nothing.
 
 Keymap order: four rows of ten (left pinky to inner, right inner to pinky), then the thumbs left
 outer, left inner, right inner, right outer. The 74HC595 drives COL_0..7 (QA..QH), the XIAO reads
