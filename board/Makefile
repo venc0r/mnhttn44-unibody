@@ -1,6 +1,6 @@
 .PHONY: fab clean check-baseline check
 
-NAME := mnhttn48-unibody
+NAME := mnhttn44-unibody
 
 # JLCPCB PCB order (their KiCad 9 guide): Gerber X2 with Protel extensions (kicad-cli defaults),
 # Excellon drills in mm, decimal, absolute origin, PTH and NPTH separate, alternate oval mode.

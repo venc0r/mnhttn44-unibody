@@ -438,7 +438,7 @@
 			(uuid "be60cf18-f316-404b-9bc9-dc5d74b6c95a")
 		)
 		(instances
-			(project "mnhttn48-unibody"
+			(project "mnhttn44-unibody"
 				(path "/a5a5eb22-550f-58fd-9d49-341ba93b6b73/180cc3c4-4a10-5904-840a-0394fc236842"
 					(reference "D_L_4_1")
 					(unit 1)
@@ -678,7 +678,7 @@
 			(uuid "4c308804-1851-44e8-9db8-4e51dcd2e473")
 		)
 		(instances
-			(project "mnhttn48-unibody"
+			(project "mnhttn44-unibody"
 				(path "/a5a5eb22-550f-58fd-9d49-341ba93b6b73/180cc3c4-4a10-5904-840a-0394fc236842"
 					(reference "SW_L_4_1")
 					(unit 1)

@@ -1,10 +1,33 @@
-# Agent notes: mnhTTn48 unibody
+# Agent notes: mnhTTn44 unibody
+
+Design decisions, history and the hands-on procedures for the assembled board (flashing, debugging,
+measuring). The user speaks German; repo files are English.
 
 ## Goal
 
 Unibody version of the mnhTTn48 split keyboard that lies on top of a notebook keyboard.
 Target notebooks: Dell XPS 13 9300 (2020) and MacBook Pro 14 (2026, M6).
 Parent project: `venc0r/mnhttn` (local `~/Documents/git/github/venc0r/mnhttn`), branch `main`.
+The board has 44 keys: repo renamed from mnhttn48-unibody on 2026-12-10, KiCad project, ZMK shield
+(`mnhttn44_unibody`) and tools followed on 2026-12-23. mnhTTn48 in this repo means the parent board
+(key positions, footprints, keycaps, `tools/keys-mnhttn48.json`).
+
+## Ground rules (user)
+
+- No inline Python (`python3 -c`, heredocs). Put scripts in files (scratchpad), run Python with `-I`.
+- `yq` for JSON/YAML. `cp`, `mv`, `rm` are interactive aliases in this shell: use `command cp -f` etc.
+  (plain `cp` hangs). GNU sed from nix: `sed -i` without `''`.
+- Do not install software. Read board data with `kicad-cli` (user, 2026-12-22: "kein python, kicad cli").
+  pcbnew Python
+  (`/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3 -I`)
+  only runs the repo's own generators (`tools/gen_pcb.py`).
+- Revert `board/*.kicad_prl` after every `kicad-cli` run.
+- Commit only when asked, feature branch + PR, never disable signing (1Password signs, the user approves).
+  zmk-config is the exception: the user's branch `colemak` gets direct commits.
+- `git push` / `fetch` go through the Bitwarden SSH agent (`core.sshCommand` is set per repo). If it says
+  `agent refused operation` or "make sure you have the correct access rights", ask the user to unlock
+  Bitwarden and retry.
+- Questions are read-only: answer, then offer changes.
 
 ## Decisions (2026-11-21)
 
@@ -41,6 +64,49 @@ positions for 22 keys. Full table: `tools/matrix.json`.
 ZMK: `zmk,gpio-595` on `&xiao_spi`, `ngpios = <8>`, `spi-max-frequency = <200000>`, `CONFIG_SPI=y`.
 Docs: https://zmk.dev/docs/development/hardware-integration/shift-registers
 
+## Hardware in one screen
+
+- XIAO nRF52840 (SMD, castellated) top left, USB-C out of the left edge. 74HC595 (U2) in the centre,
+  C1 100 nF next to it. Reset switch SW1 below the XIAO, power switch SW2 + battery pads above the 595.
+- Matrix `col2row`: 595 QA..QH = COL_0..7 (outputs), XIAO D0..D5 = ROW_0..5 (inputs, pull-down).
+  SPI: D8 SCK, D10 MOSI, D9 = 595 latch (CS). Diodes: cathode (stripe) to the row, all 44 point the same
+  way (stripe down, towards the palm rest), in two blocks between the halves.
+- Diode `D_L_4_n` belongs to switch `SW_L_4_n`.
+- XIAO pads, top view (USB-C left): top row left to right `5V GND 3V3 D10 D9 D8 D7`,
+  bottom row `D0 D1 D2 D3 D4 D5 D6`.
+- XIAO underside through-holes (board flipped, USB-C now right): a 2x2 group, RST bottom left,
+  GND above it, SWCLK/SWDIO on the right; BAT+ and GND as a pair further in.
+- 595 (SOIC-16, pin 1 at the dot/notch, counter-clockwise from the top): pin 15 = QA = COL_0,
+  pins 1..7 = COL_1..7, 8 GND, 16 and 10 3V3, 13 OE (GND), 11 SCK, 12 RCLK/CS, 14 MOSI.
+- Battery path: BAT+ pad → SW2 middle pin (BAT_SW) → switch → SW2 right pin (+BATT) → XIAO BAT+ hole
+  (underside, next to a GND hole). BAT− pad is GND. SW2's left pin is unconnected. Charging only works
+  with SW2 on; the XIAO's charge LED next to USB-C lights while charging.
+
+### Key positions
+
+Keymap position, label (user's Colemak base layer), switch, matrix row/col:
+
+| pos | key | SW | r,c | | pos | key | SW | r,c | | pos | key | SW | r,c |
+| --: | --- | -- | --- |-| --: | --- | -- | --- |-| --: | --- | -- | --- |
+| 0 | 1 | 2 | 0,0 | | 15 | J | 34 | 4,5 | | 30 | Y | 15 | 0,3 |
+| 1 | 2 | 19 | 1,0 | | 16 | L | 32 | 3,5 | | 31 | X | 16 | 1,3 |
+| 2 | 3 | 21 | 2,0 | | 17 | U | 33 | 2,5 | | 32 | C | 17 | 2,3 |
+| 3 | 4 | 3 | 3,0 | | 18 | Z | 23 | 1,5 | | 33 | D | 25 | 3,3 |
+| 4 | 5 | 4 | 4,0 | | 19 | ; | 27 | 0,5 | | 34 | V | 18 | 4,3 |
+| 5 | 6 | 36 | 4,4 | | 20 | A | 11 | 0,2 | | 35 | K | 40 | 4,7 |
+| 6 | 7 | 29 | 3,4 | | 21 | R | 13 | 1,2 | | 36 | H | 41 | 3,7 |
+| 7 | 8 | 24 | 2,4 | | 22 | S | 12 | 2,2 | | 37 | , | 42 | 2,7 |
+| 8 | 9 | 35 | 1,4 | | 23 | T | 14 | 3,2 | | 38 | . | 43 | 1,7 |
+| 9 | 0 | 1 | 0,4 | | 24 | G | 10 | 4,2 | | 39 | / | 44 | 0,7 |
+| 10 | Q | 9 | 0,1 | | 25 | M | 22 | 4,6 | | 40 | Tab | 20 | 5,0 |
+| 11 | W | 5 | 1,1 | | 26 | N | 28 | 3,6 | | 41 | Spc | 30 | 5,1 |
+| 12 | F | 8 | 2,1 | | 27 | E | 37 | 2,6 | | 42 | Bsp | 47 | 5,5 |
+| 13 | P | 6 | 3,1 | | 28 | I | 38 | 1,6 | | 43 | Ret | 48 | 5,4 |
+| 14 | B | 7 | 4,1 | | 29 | O | 39 | 0,6 | | | | | |
+
+Rows are finger columns (0 pinky .. 4 inner, 5 thumbs), cols are key rows (0..3 left half top to
+bottom, 4..7 right half). `tools/check_matrix.py` prints the grid from the netlist.
+
 ## Phases
 
 0. **Measure** (user, calipers): keyboard well width/depth and keycap height above deck on both
@@ -65,9 +131,9 @@ Docs: https://zmk.dev/docs/development/hardware-integration/shift-registers
    (first column: bottom key centre, others: `origin` = bottom outer corner of the bottom key).
    Each half has 6 columns (5 finger + the extra inner key) and 3 thumbs; thumbs and the extra
    key translate with the inner column (net column angle 0 after 11-7-4).
-3. **Schematic** (done 2026-11-22): `tools/gen_schematic.py` writes `board/mnhttn48-unibody.kicad_sch`
+3. **Schematic** (done 2026-11-22): `tools/gen_schematic.py` writes `board/mnhttn44-unibody.kicad_sch`
    (root, A3), `board/switch.kicad_sch` (mnhTTn48 switch sub-sheet, instances regenerated) and
-   `board/mnhttn48-unibody.kicad_pro` (mnhTTn48 project settings, sheets list dropped). Symbols
+   `board/mnhttn44-unibody.kicad_pro` (mnhTTn48 project settings, sheets list dropped). Symbols
    come from `tools/sch_symbols/` (copied out of the parent schematic and the KiCad 10 libs),
    everything is wired with local labels on 2.54 mm stubs, UUIDs are uuid5 of element names.
    The matrix assignment is derived from the parent key coordinates and `layout.json`'s dropped
@@ -80,8 +146,7 @@ Docs: https://zmk.dev/docs/development/hardware-integration/shift-registers
    tied to 3V3 / GND, QA..QH = COL_0..7, QH' open), C1 100n 0603 on 3V3, battery minus on GND
    (parent had a separate -BATT net on XIAO pin 20).
 4. **Board** (done 2026-11-22): `tools/gen_pcb.py` runs under KiCad's bundled Python
-   (`/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3 -I`,
-   pcbnew 10.0.8) and writes `board/mnhttn48-unibody.kicad_pcb` from `layout.json`, `matrix.json`
+   (pcbnew 10.0.8) and writes `board/mnhttn44-unibody.kicad_pcb` from `layout.json`, `matrix.json`
    and the schematic netlist (`kicad-cli sch export netlist --format kicadxml`, gitignored).
    `tools/drc.sh [details]` regenerates and runs `kicad-cli pcb drc --severity-all
    --all-track-errors`: 0 violations, 0 unconnected, `--schematic-parity` clean apart from the
@@ -99,40 +164,137 @@ Docs: https://zmk.dev/docs/development/hardware-integration/shift-registers
    (8.35, 20) mm so the board sits centred on the A4 landscape sheet (6.35 mm side, 10 mm top/bottom
    margin) and prints 1:1 from KiCad. Not yet: GND zones, silkscreen labels.
 5. **Firmware** (shield written 2026-11-22, built and tested on the board 2026-12-10): ZMK v0.3 module in this repo
-   (`zephyr/module.yml`, `board_root: zmk-config`), shield `mnhttn48_unibody` for `seeeduino_xiao_ble` in
-   `zmk-config/boards/shields/mnhttn48_unibody/` with an example keymap (user: the real layout lives
+   (`zephyr/module.yml`, `board_root: zmk-config`), shield `mnhttn44_unibody` for `seeeduino_xiao_ble` in
+   `zmk-config/boards/shields/mnhttn44_unibody/` with an example keymap (user: the real layout lives
    in `~/Documents/git/github/venc0r/zmk-config`, here an example is enough). Overlay: 595 on
    `&xiao_spi` with cs-gpios D9, MISO removed from `spi2_default` / `spi2_sleep` (D9 is the
    board's MISO pin), `xiao_serial` off, kscan `col2row` with col-gpios `&shifter 0..7` (the driver
    sends MSB first, so pin 0 = QA) and row-gpios D0..D5 pulled down, `wakeup-source`.
-   `tools/gen_zmk.py` generates `mnhttn48_unibody-layouts.dtsi` (matrix transform 8 x 6, physical
-   layout, 1u = 18 mm, ZMK rotation = -KiCad rotation). zmk-config (branch colemak, user's choice):
-   `config/west.yml` pulls `venc0r/mnhttn44-unibody@main` (repo renamed from mnhttn48-unibody 2026-12-10), `build.yaml` builds
-   `seeeduino_xiao_ble` + `mnhttn48_unibody`, `config/mnhttn48_unibody.keymap` / `.conf` are the mnhttn ones
-   with the thumb row cut to TAB, SPACE | BSPC, RET (the four LSHFT in the middle and the adjust
-   layer's F11/F12 on them are gone). CI builds only after this repo is pushed and merged to main;
-   no local build (no docker here, `bin/build.sh` there only builds the nice!nano splits).
+   `tools/gen_zmk.py` generates `mnhttn44_unibody-layouts.dtsi` (matrix transform 8 x 6, physical
+   layout, 1u = 18 mm, ZMK rotation = -KiCad rotation). zmk-config: `config/mnhttn44_unibody.keymap` /
+   `.conf` are the mnhttn ones with the thumb row cut to TAB, SPACE | BSPC, RET (the four LSHFT in the
+   middle and the adjust layer's F11/F12 on them are gone).
    Pins from the netlist (`tools/check_matrix.py` prints the matrix grid): ROW_0..5 on XIAO D0..D5
    (P0.02, P0.03, P0.28, P0.29, P0.04, P0.05), COL_0..7 on 595 QA..QH, SCK D8 (P1.13), MOSI D10
    (P1.15), CS on D9 (P1.14), which is the XIAO SPI's default MISO: the shield's SPI pinctrl must
    leave P1.14 out and use it as the cs-gpio.
-   Gotchas from the bring-up (2026-12-09/10):
-   * Board name: in ZMK v0.3 (Zephyr 3.5) the XIAO is `seeeduino_xiao_ble`; ZMK's
-     `app/boards/seeeduino_xiao_ble.conf` turns on `ZMK_USB` / `ZMK_BLE` and the console off.
-     `xiao_ble` is the plain Zephyr board and builds without error, but without ZMK USB/BLE
-     (macOS sees only a CDC ACM port); even with both forced on, `USB_DEVICE_INITIALIZE_AT_BOOT`
-     makes ZMK's `usb_enable` fail and output stays on BLE ("no active address for current profile").
-   * Keyboard name max 15 characters with BLE on: Zephyr asserts
-     `DEVICE_NAME_LEN < CONFIG_BT_DEVICE_NAME_MAX`. Now "mnhTTn44 uni" (user, 2026-12-10, the
-     board has 44 keys; shield and repo keep the 48 name).
-   * `Failed to set output 0 to 0: -11` in the USB log is harmless: the 595 driver refuses SPI
-     from the kscan interrupt (`-EWOULDBLOCK`), so only the first scan after a wake sees every
-     column high, debouncing drops it. The re-gret runs the same setup. No polling needed.
-   * Debugging: a `zmk-usb-logging` build (snippet in `build.yaml`), then `cat /dev/cu.usbmodem*`
-     shows `Row: r, col: c, position: p` for every key. 3V3 on a row pin presses the whole row.
-   * Hardware: D0/D1 at the XIAO had a solder bridge (160 ohm at first, then hard), it showed up as
-     pinky and ring keys pressing together. The castellated pads are 0.74 mm apart, check them.
+   Build, flash and the bring-up gotchas: see [Firmware](#firmware) below.
 6. **Docs**: README, build guide delta (solder pins from the top only, 595 placement), mat spec.
+
+## Firmware
+
+### Build
+
+- zmk-config: `~/Documents/git/github/venc0r/zmk-config`, branch **colemak** (the user's). `config/west.yml`
+  pulls `venc0r/mnhttn44-unibody@main`, `build.yaml` builds `seeeduino_xiao_ble` + `mnhttn44_unibody`,
+  keymap/conf in `config/mnhttn44_unibody.*`. No local build (no docker here, `bin/build.sh` there only
+  builds the nice!nano splits): GitHub Actions (ZMK v0.3 workflow) on push.
+- Board must be **`seeeduino_xiao_ble`**. In ZMK v0.3 (Zephyr 3.5) ZMK's
+  `app/boards/seeeduino_xiao_ble.conf` turns on `ZMK_USB` / `ZMK_BLE` and the console off. `xiao_ble` is
+  the plain Zephyr board and builds without error, but without ZMK USB/BLE (macOS sees only a CDC ACM
+  port); even with both forced on, `USB_DEVICE_INITIALIZE_AT_BOOT` makes ZMK's `usb_enable` fail and
+  output stays on BLE ("no active address for current profile").
+- Keyboard name max 15 characters with BLE on: Zephyr asserts `DEVICE_NAME_LEN < CONFIG_BT_DEVICE_NAME_MAX`.
+  Currently "mnhTTn44 uni" (user, 2026-12-10).
+- Battery: leave `zmk,battery` to the board. ZMK v0.3 `app/boards/seeeduino_xiao_ble.overlay` sets a
+  `zmk,battery-voltage-divider` on ADC 7 (1 M / 510 k, enabled by P0.14). `zmk,battery-nrf-vddh` (from the
+  nice!nano keymaps) reads VDDH, which is not the battery on the XIAO.
+- Shield changes land in this repo via PR; CI in zmk-config only sees them after the merge to main.
+- Find the run and fetch the firmware:
+  `gh run list -R venc0r/zmk-config -b colemak -L 3 --json databaseId,headSha,status`,
+  `gh run watch <id> -R venc0r/zmk-config --exit-status`,
+  `gh run download <id> -R venc0r/zmk-config -n firmware -D <scratchpad>/fw` (file
+  `mnhttn44_unibody-seeeduino_xiao_ble-zmk.uf2`; also `settings_reset-*.uf2`).
+  Build logs: `gh api --allow-escape-sequences repos/venc0r/zmk-config/actions/jobs/<job>/logs`; the log
+  prints the final Kconfig, grep it for `CONFIG_ZMK_USB=`, `CONFIG_ZMK_BLE=` etc.
+
+### Logging build (for debugging)
+
+Branch `debug/unibody-usb-logging` in zmk-config (run 48414771839, shows up as "mnhTTn48 uni", polling on):
+- `build.yaml` with only `seeeduino_xiao_ble` / `mnhttn44_unibody` / `snippet: zmk-usb-logging`,
+- remove `CONFIG_ZMK_USB_LOGGING=n` from `config/mnhttn44_unibody.conf` (the user conf would win over
+  the snippet).
+Push the branch, the workflow runs on every push. Flash the result like any other firmware. Delete the
+branch once it is no longer needed.
+
+### Flash
+
+1. Start a background waiter **before** asking the user to press reset:
+   `until [ -d /Volumes/XIAO-SENSE ]; do sleep 1; done; sleep 2; command cp -f <uf2> /Volumes/XIAO-SENSE/`
+   (`run_in_background`). `cp: ... Input/output error` at the end is normal: the bootloader reboots
+   before macOS finishes the write.
+2. User double-taps reset within about 0.5 s. **The XIAO's own button does not survive the hotplate; use
+   SW1 on the board** (or bridge the RST and GND holes on the underside twice).
+3. Verify: `system_profiler SPUSBHostDataType | grep -iE 'mnhttn|xiao'` shows the keyboard name
+   (bootloader: "XIAO nRF52840 Sense", volume `XIAO-SENSE`).
+   `ioreg -p IOService -r -n "<name>" -l -w0 | grep -E '\+-o '` lists the USB interfaces: normal firmware =
+   HID only, logging build = HID + CDC ACM.
+4. Did a single reset happen? Compare `ioreg -p IOUSB -r -n "<name>" | grep -oE 'id 0x[0-9a-f]+'` before
+   and after (a re-plug changes it too, so ask the user not to re-plug in between).
+
+## Debugging
+
+- Serial log of a logging build: the port vanishes on every reset/re-plug, so use a loop that
+  re-attaches (script file, `run_in_background`):
+  `while true; do P=$(ls /dev/cu.usbmodem* 2>/dev/null | head -1); [ -n "$P" ] && cat "$P" >> log; sleep 1; done`.
+  The output arrives in bursts, an empty log for a minute does not mean it hangs.
+- Strip colours: `sed 's/\x1b\[[0-9;]*m//g'`. Key events look like
+  `zmk_physical_layouts_kscan_process_msgq: Row: 4, col: 0, position: 4, pressed: true`.
+  Which positions came: `grep 'pressed: true' | sed 's/.*position: \([0-9]*\).*/\1/' | sort -n | uniq -c`.
+  Two positions within ~1 ms for one press = short between rows (same col) or cols (same row).
+  Repeats 80-150 ms apart are the user tapping, bounce would be < 10 ms.
+- A whole missing row (all 8 positions of one ROW) points at the XIAO side of that row; a fault per key
+  points at switch or diode.
+- 3V3 wired onto a row pin presses the whole row (all 8 cols), do not mistake that for a short. Tweezers
+  3V3 → Dn is the live test for a row (top row 3rd pad from the left → bottom row Dn); the 2nd top pad
+  is GND, hitting it resets the controller.
+- Harmless: `Failed to set output 0 to 0: -11` (595 driver refuses SPI from the kscan interrupt,
+  `-EWOULDBLOCK`, so only the first scan after a wake sees every column high, debouncing drops it; the
+  re-gret has the same, no polling needed). `Not sending, not connected to active profile` /
+  `no active address for current profile` is BLE with no host, fine while USB is the output.
+- Idle (nothing pressed) the matrix keeps all columns high: every COL pin reads ~3.3 V. While a key is
+  held the DMM shows only the scan average (~0.15 V) on rows and cols.
+
+### Measurements the user can do (USB off unless noted)
+
+- Short test, continuity, nothing may beep: 3V3-GND (C1 pads), D0..D5 each to GND, D0-D1 ... D4-D5,
+  595 pins 15 and 1..7 each to GND.
+- Reset: RST hole (underside) ↔ SW1 RST pin always beeps; SW1 RST ↔ GND only while SW1 is pressed.
+- Chain of one key, continuity: switch hole of pin 2 -> 595 COL pin; switch hole of pin 1 -> diode anode
+  (pad without stripe); diode cathode (stripe) -> XIAO Dn. Diode test anode->cathode ~0.5-0.7 V
+  (1N4148W measured 0.544 V). The switch footprint has two plated holes per pin plus SMD contact pads.
+- Battery path: BAT− ↔ GND always; BAT+ ↔ SW2 middle always; SW2 middle ↔ right only with SW2 on;
+  SW2 right ↔ XIAO BAT+ hole always (plain trace); BAT+ ↔ BAT− never. Measure the battery voltage only
+  with USB unplugged.
+- A low but non-zero resistance between two rows (e.g. 160 ohm) already breaks the matrix: the pull-down
+  is ~13 kOhm, a few kOhm pulls the neighbour above the input threshold. Use the 20k range, not only the
+  beeper.
+- The DMM cannot resolve trace resistance (~0.3 ohm per 150 mm), so locating a short by ohms fails;
+  inspect the closest spots instead (XIAO D0/D1 pads 0.74 mm apart, diode cathodes 0.8 mm apart).
+
+### Hotplate lessons (both boards)
+
+Everything reflowed on a hotplate, XIAO included, left joints that only close under probe pressure.
+After the hotplate, always touch up with the iron: the XIAO castellated pads (board 2: D1 open, board 1:
+D0/D1 bridged), the RST and BAT+ holes under the XIAO (board 1: RST hole had no contact to the module),
+and the switch contacts. The XIAO's own reset button does not survive the hotplate; use SW1.
+
+A continuity beep proves little for those joints: the probe presses module and pad together. The
+decisive test is live: tweezers 3V3 → Dn on the XIAO presses the whole row in the log; if that works but
+the keys of that row do not, re-solder the Dn castellation.
+
+### Pictures for the user
+
+- Coordinates and net of any pad: `kicad-cli pcb export ipcd356 -o board.d356 <pcb>`, then grep the
+  ref (`U1`, `U2`, `C1`, `SW1`, `SW2`, `BAT+1`, `BAT-1`, `D_L_4_n`) or net (`/ROW_1`). `UNITS CUST 0`:
+  X/Y are 0.0001 inch with Y negated, so mm = X * 0.00254, -Y * 0.00254 (page coordinates, same as
+  the SVG below).
+- `kicad-cli pcb export svg --mode-single --layers F.Cu,B.Cu,F.SilkS,Edge.Cuts --page-size-mode 1
+  --exclude-drawing-sheet` (viewBox = A4 page in mm = board coordinates). Crop by rewriting
+  `width`/`height`/`viewBox`, add a dark background rect, append `<rect>`/`<circle>`/`<text>` (text with
+  `paint-order:stroke` halo so it reads over tracks), render with
+  `magick -density 600 x.svg -flatten +repage x.png`, join panels with `+append`, `open` it.
+  Underside: `--mirror` with `B.SilkS`, x' = 297.0022 - x.
 
 ## Reference numbers
 
@@ -170,17 +332,17 @@ Notebooks (`tools/notebooks.json`, origin = top left corner of the keyboard well
 - `board/check.sh generate <dir>` / `compare <a> <b>`: DRC JSON, gerbers, drills, position file,
   600 dpi rasters. Acceptance: everything PASS except the deltas the change is supposed to make.
 - Track moves need a zone refill afterwards (`kicad-cli pcb drc --refill-zones --save-board`).
-- `mnhttn48-unibody.kicad_dru` accepts the ULP pads and XIAO pads straddling their pocket edges.
+- `mnhttn44-unibody.kicad_dru` accepts the ULP pads and XIAO pads straddling their pocket edges.
 - Footprint library nickname stays `mnhttn` (footprints and the dru rule reference `mnhttn:`).
 - Quick SVG preview without a browser: `qlmanage -t -s 1600 -o <dir> file.svg` writes `file.svg.png`
   (square thumbnail, crops wide pages). For the board: `kicad-cli pcb export svg --layers
   F.Cu,B.Cu,Edge.Cuts --page-size-mode 2 --exclude-drawing-sheet` then `magick -density 220 x.svg
   -background white -flatten x.png` (ImageMagick renders SVG itself, PDF would need ghostscript).
-- pcbnew API lessons: pad angles in the file are absolute (frame rotation added), `FootprintLoad`
-  gives a library footprint, set `SetFPID(LIB_ID("mnhttn", name))` for the parity check. KiCad does
-  not treat two pads with the same number as connected unless copper joins them (the PushSwitch
-  pins get a bridge track). Netlist names with `/` show up as `{slash}` in the parity report, so
-  pads on `unconnected-*` nets are left without a net. The XIAO footprint's oval pads carry a
+- pcbnew API lessons (for `tools/gen_pcb.py`): pad angles in the file are absolute (frame rotation
+  added), `FootprintLoad` gives a library footprint, set `SetFPID(LIB_ID("mnhttn", name))` for the parity
+  check. KiCad does not treat two pads with the same number as connected unless copper joins them (the
+  PushSwitch pins get a bridge track). Netlist names with `/` show up as `{slash}` in the parity report,
+  so pads on `unconnected-*` nets are left without a net. The XIAO footprint's oval pads carry a
   drill offset of 0.475 mm, their copper extends to |x| 9.47 mm, not 9.0.
 - Matrix: ROW_0..5 sit on D0..D5 (XIAO pins 1..6), COL_0..7 on the 595 outputs QA..QH. The ZMK
   row-gpios / col-gpios lists follow it.
@@ -200,9 +362,19 @@ Notebooks (`tools/notebooks.json`, origin = top left corner of the keyboard well
   and the block grown outwards (`BLOCK_DX0` 12.9), because the right thumb bus hops over the
   centre at cx + 1.0; cathode via 1.6 mm below the pad centre (a via 1.15 mm beside the column
   needs that to clear the 1.5 mm wide pad).
-- `tools/gen_schematic.py` also rewrites `board/mnhttn48-unibody.kicad_pro` from its KiCad 8
+- `tools/gen_schematic.py` also rewrites `board/mnhttn44-unibody.kicad_pro` from its KiCad 8
   template; the tracked file is KiCad 10's, restore it with `git checkout` unless the template
   changed on purpose.
+- Local firmware build: `mise run firmware [--config ../zmk-config/config]` (user, 2026-12-23: podman,
+  not docker; reproducible as a mise task). Same steps as ZMK v0.3.0's `build-user-config.yml`
+  (image `zmkfirmware/zmk-build-arm:stable`), workspace from ZMK's own manifest in `.zmk/`, this
+  checkout via `ZMK_EXTRA_MODULES`, so a branch builds before it is on `main`. Mount it as
+  `/mnhttn44-unibody`: `zephyr/module.yml` has no `name`, Zephyr takes the folder name, and
+  `/module` collides with ZMK's own `zmk/app/module` ("No shield named ..."). The image is
+  2.3 GB; the podman VM disk (93 GB) was full on 2026-12-23, `podman image prune` freed 23 GB.
+- `tools/gen_pcb.py` output is not byte-identical to the tracked PCB (footprint order, UUIDs), but
+  `board/check.sh compare` shows the same DRC, pos.csv and pixel-identical layers (2026-12-23).
+  Gerber X2 `TF.ProjectId` carries the project name, so a rename changes that line in every file.
 - Routing lessons (central diode scheme, 2026-11-22): vias need 1.0 mm pitch and 0.725 mm to the
   next track centreline (clearance 0.2, via 0.8, track 0.25), hole clearance 0.575. Tracks that
   share a gap must be nested: the line on the lowest level takes the via nearest the block /
@@ -271,17 +443,41 @@ Notebooks (`tools/notebooks.json`, origin = top left corner of the keyboard well
   `tools/svg_to_pdf.py` (own SVG subset, Courier text, `/PrintScaling /None`). No SVG->PDF tool
   (rsvg, inkscape, gs) is installed, ImageMagick cannot read PDFs without gs; preview a PDF with
   `qlmanage -t -s 1600 -o <dir> file.pdf`.
-- `cp`, `mv`, `rm` are interactive aliases in this shell, use `command cp -f` etc. in scripts.
-- Run the python tools with `python3 -I` (no inline python per user rules, script files are fine).
+
+## Boards
+
+Two boards from the 2026-11-22 JLCPCB order (1.6 mm, Touch ID window), both reflowed on a hotplate.
+
+### Board 2 (2026-12-22)
+
+- Fully assembled, everything on the hotplate. Short tests clean. Reset via SW1 and bootloader worked
+  at once.
+- Logging test: 36/44, all 8 ring finger keys (ROW_1) missing. Diodes right way round (0.544 V), D1 to
+  cathodes continuous, 3V3 → D1 pressed the whole row → cold joint at the D1 castellation. Re-soldered:
+  **all 44 keys work**.
+- Battery path continuity OK (BAT+ → XIAO only with SW2 on). Battery fitted, charge LED lights on USB.
+- Normal firmware flashed (colemak run 48432273725), shows up as "mnhTTn44 uni".
+- zmk-config `79da96b` (colemak, pushed 2026-12-22): `vbatt` / `zmk,battery-nrf-vddh` removed from
+  `config/mnhttn44_unibody.keymap`, so the board's voltage divider is used. Flashed 2026-12-23 (run
+  51193677767). `mnhttn.keymap` and `re-gret.keymap` still carry the same override.
+- Battery: 100 mAh LiPo, the XIAO charges with 50 mA (P0.13 open), about 2-2.5 h from empty.
+- Next: BLE test (USB off, SW2 on, pair "mnhTTn44 uni"), battery level via BLE.
+
+### Board 1 (2026-12-10 .. 17)
+
+- Done and verified: XIAO, 595, power, reset (after re-soldering the RST hole on 2026-12-17), battery
+  path continuity, all 44 positions worked when bridged by hand before the switches went on, D0/D1
+  solder bridge fixed (160 ohm at first, then hard; showed up as pinky and ring keys pressing together).
+- Switches were reflowed on a hotplate (very little solder on the contacts), then soldered from below.
+  No shorts. **Only 15 of 44 keys register**: 2 5 J L U Z T G E I . / Tab Spc Ret.
+  Missing: 1 3 4 6 7 8 9 0 Q W F P B ; A R S M N O Y X C D V K H , Bsp. Every row and column has a
+  working key, so traces, 595 and XIAO are fine; the fault is per key.
+- Key 1 (SW_L_4_2): the switch closes between its holes when pressed, yet no event. Suspect the hotplate
+  re-melted the diodes (shifted, lifted or cold joints) or lifted switch pads. Next: measure the chain of
+  key 1 and look at the diodes under a loupe.
+- Flashed: the logging build. Battery not fitted.
 
 ## Open items
-
-- Parts ordered 2026-11-22 (user): 74HC595D, 100 nF 0603, keycaps, rest pads. The PCB order
-  at JLCPCB was cancelled the same day, because the board covered Touch ID (the outline only
-  had the trackpad cut out, `layout.py` checks keep-outs against the keys, not the outline).
-  A window above Touch ID is cut out now; PCB ordered again 2026-11-22 (1.6 mm) from the fab
-  files of this state. Board arrived; XIAO, 595 and diodes soldered and the firmware tested over USB 2026-12-10
-  (see Firmware above). Next: switches, battery, BLE test.
 
 - Later, once keycaps exist: keycap top vs deck on both notebooks; rest pads only after that
   (user, 2026-11-22: no thoughts on pads for now).
@@ -307,3 +503,7 @@ Notebooks (`tools/notebooks.json`, origin = top left corner of the keyboard well
   centred) and the board itself (`kicad-cli pcb export pdf --layers Edge.Cuts,F.Cu`, A4 sheet).
 - Battery placement (top side or pocket), must keep the underside flat.
 - Whether the mat alone keeps notebook keys from actuating under ~100 g of board.
+- Order history: parts ordered 2026-11-22 (74HC595D, 100 nF 0603, keycaps, rest pads). The first PCB
+  order was cancelled the same day because the board covered Touch ID (the outline only had the
+  trackpad cut out, `layout.py` checks keep-outs against the keys, not the outline); reordered with the
+  Touch ID window.

@@ -481,7 +481,7 @@
     "pinned_symbol_libs": []
   },
   "meta": {
-    "filename": "mnhttn48-unibody.kicad_pro",
+    "filename": "mnhttn44-unibody.kicad_pro",
     "version": 3
   },
   "net_settings": {
@@ -641,8 +641,8 @@
     "subpart_id_separator": 0,
     "top_level_sheets": [
       {
-        "filename": "mnhttn48-unibody.kicad_sch",
-        "name": "mnhttn48-unibody",
+        "filename": "mnhttn44-unibody.kicad_sch",
+        "name": "mnhttn44-unibody",
         "uuid": "00000000-0000-0000-0000-000000000000"
       }
     ]

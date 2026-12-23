@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-PCB generator for the mnhTTn48 unibody. Needs KiCad's bundled Python (pcbnew module):
+PCB generator for the mnhTTn44 unibody. Needs KiCad's bundled Python (pcbnew module):
 
     /Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3 -I tools/gen_pcb.py
 
 Reads board/layout.json (keys in well coordinates, board outline), tools/matrix.json (electrical
-matrix) and the schematic netlist (exported with kicad-cli), writes board/mnhttn48-unibody.kicad_pcb.
+matrix) and the schematic netlist (exported with kicad-cli), writes board/mnhttn44-unibody.kicad_pcb.
 tools/drc.sh runs this and the DRC.
 
 Routing scheme (key frame = switch footprint coordinates, y down, KiCad rotation CCW positive;
@@ -72,7 +72,7 @@ import pcbnew
 REPO = Path(__file__).resolve().parent.parent
 BOARD_DIR = REPO / "board"
 LIB = str(BOARD_DIR / "mnhttn.pretty")
-PROJECT = "mnhttn48-unibody"
+PROJECT = "mnhttn44-unibody"
 PCB_PATH = BOARD_DIR / f"{PROJECT}.kicad_pcb"
 NETLIST_PATH = BOARD_DIR / f"{PROJECT}.net.xml"
 

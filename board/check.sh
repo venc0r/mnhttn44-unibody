@@ -5,7 +5,7 @@
 #   ./check.sh compare <baseline-dir> <current-dir>
 set -euo pipefail
 
-PCB=mnhttn48-unibody.kicad_pcb
+PCB=mnhttn44-unibody.kicad_pcb
 LAYERS="F.Cu,B.Cu,F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts"
 RASTER_DPI=600
 

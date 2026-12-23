@@ -1,4 +1,4 @@
-# mnhTTn48 unibody
+# mnhTTn44 unibody
 
 Unibody variant of the [mnhTTn48](https://github.com/venc0r/mnhttn) split keyboard,
 made to sit on top of a notebook keyboard (Dell XPS 13 9300, MacBook Pro 14 2026).
@@ -49,7 +49,7 @@ inputs, see `tools/matrix.json`. Check with
 
 ```sh
 tools/gen_schematic.py
-kicad-cli sch erc --severity-all board/mnhttn48-unibody.kicad_sch
+kicad-cli sch erc --severity-all board/mnhttn44-unibody.kicad_sch
 ```
 
 ## PCB
@@ -87,12 +87,17 @@ Order 2 layers, 1.6 mm thickness, 284.3 x 190 mm.
 | Keycaps | 44 | mnhTTn48 keycaps |
 | Rest pads, rubber strips | | rest pads on the deck and palm rest, strips between the notebook key rows |
 
+## Assembly
+Unlike the thin PCB of the mnhTTn48 split, this is a regular 1.6 mm PCB. It takes much more heat,
+which makes hand soldering harder still, and heating it spot by spot can warp the board. Reflow on
+a hotplate with solder paste is recommended, so the board heats evenly and stays flat.
+
 ## Keycaps
 Unchanged, use the [mnhTTn48 keycaps](https://github.com/venc0r/mnhttn/tree/main/keycaps).
 
 ## Firmware
-ZMK v0.3, shield `mnhttn48_unibody` for the `seeeduino_xiao_ble` board. This repo is a ZMK module
-(`zephyr/module.yml`, shield in [zmk-config/boards/shields/mnhttn48_unibody](zmk-config/boards/shields/mnhttn48_unibody/)),
+ZMK v0.3, shield `mnhttn44_unibody` for the `seeeduino_xiao_ble` board. This repo is a ZMK module
+(`zephyr/module.yml`, shield in [zmk-config/boards/shields/mnhttn44_unibody](zmk-config/boards/shields/mnhttn44_unibody/)),
 like the re-gret. The shield ships an example keymap, your own keymap lives in your zmk-config.
 Add the module to `config/west.yml` there:
 
@@ -112,12 +117,20 @@ and the build to `build.yaml`:
 ```yaml
 include:
   - board: seeeduino_xiao_ble
-    shield: mnhttn48_unibody
+    shield: mnhttn44_unibody
 ```
 
 `seeeduino_xiao_ble` is ZMK v0.3's name for the XIAO nRF52840. `xiao_ble` builds as well, but it is the
 plain Zephyr board: USB starts at boot for a serial console, ZMK's USB and BLE stay off and the
 keyboard sends nothing.
+
+Local build with this checkout, in ZMK v0.3's build container (podman), the same steps as the
+GitHub workflow. The workspace is cached in `.zmk/`, the result lands in `firmware/`:
+
+```sh
+mise run firmware                                     # the shield's example keymap
+mise run firmware --config ../zmk-config/config       # your keymap and conf
+```
 
 Keymap order: four rows of ten (left pinky to inner, right inner to pinky), then the thumbs left
 outer, left inner, right inner, right outer. The 74HC595 drives COL_0..7 (QA..QH), the XIAO reads

@@ -1,0 +1,3 @@
+config SHIELD_MNHTTN44_UNIBODY
+    def_bool $(shields_list_contains,mnhttn44_unibody)
+    select SPI

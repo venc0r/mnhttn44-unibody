@@ -1,0 +1,25 @@
+[tasks.firmware]
+description = "Build the ZMK firmware in a container, like ZMK v0.3's GitHub workflow, from this checkout"
+usage = '''
+flag "--config <dir>" help="zmk-config config/ dir with your keymap and conf, default: the shield's example keymap"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+config_mount=() config_arg=()
+if [ -n "${usage_config:-}" ]; then
+  config_mount=(-v "$(realpath "$usage_config"):/config:ro")
+  config_arg=(-DZMK_CONFIG=/config)
+fi
+mkdir -p .zmk firmware
+podman run --rm -v "$PWD/.zmk:/work" -v "$PWD:/mnhttn44-unibody:ro" "${config_mount[@]}" -w /work \
+  docker.io/zmkfirmware/zmk-build-arm:stable bash -c '
+    set -e
+    [ -d .west ] || west init -m https://github.com/zmkfirmware/zmk --mr v0.3 --mf app/west.yml
+    west update --fetch-opt=--filter=tree:0
+    west zephyr-export
+    west build -p -s zmk/app -d build -b seeeduino_xiao_ble -- \
+      -DSHIELD=mnhttn44_unibody -DZMK_EXTRA_MODULES=/mnhttn44-unibody '"${config_arg[*]}"
+cp .zmk/build/zephyr/zmk.uf2 firmware/mnhttn44_unibody-seeeduino_xiao_ble-zmk.uf2
+echo "firmware/mnhttn44_unibody-seeeduino_xiao_ble-zmk.uf2"
+'''

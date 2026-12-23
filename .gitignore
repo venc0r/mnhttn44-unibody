@@ -7,3 +7,5 @@ board/fp-info-cache
 board/out.zip
 board/out/
 tools/__pycache__/
+.zmk/
+firmware/

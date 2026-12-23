@@ -1,6 +1,6 @@
 file_format: "1"
-id: mnhttn48_unibody
-name: mnhTTn48 unibody
+id: mnhttn44_unibody
+name: mnhTTn44 unibody
 type: shield
 url: https://github.com/venc0r/mnhttn44-unibody
 requires: [seeed_xiao]

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Writes the ZMK matrix transform and physical layout of the mnhttn48_unibody shield.
+Writes the ZMK matrix transform and physical layout of the mnhttn44_unibody shield.
 
     tools/gen_zmk.py
 
 Reads board/layout.json (key centres in mm, KiCad rotation) and tools/matrix.json (COL/ROW of every
-key) and writes zmk-config/boards/shields/mnhttn48_unibody/mnhttn48_unibody-layouts.dtsi.
+key) and writes zmk-config/boards/shields/mnhttn44_unibody/mnhttn44_unibody-layouts.dtsi.
 
 Keymap order, as in the mnhTTn48 keymap: four rows of ten (left half pinky to inner, right half
 inner to pinky), then the thumbs left outer, left inner, right inner, right outer. In the matrix
@@ -21,7 +21,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 LAYOUT = REPO / "board" / "layout.json"
 MATRIX = REPO / "tools" / "matrix.json"
-OUTPUT = REPO / "zmk-config" / "boards" / "shields" / "mnhttn48_unibody" / "mnhttn48_unibody-layouts.dtsi"
+OUTPUT = REPO / "zmk-config" / "boards" / "shields" / "mnhttn44_unibody" / "mnhttn44_unibody-layouts.dtsi"
 UNIT_MM = 18.0
 CELL_W, CELL_H = 18.0, 17.0
 

@@ -1,5 +1,5 @@
 /*
- * mnhTTn48 unibody: one XIAO nRF52840 BLE and a 74HC595, 44 keys.
+ * mnhTTn44 unibody: one XIAO nRF52840 BLE and a 74HC595, 44 keys.
  *
  * The 595 drives the columns (COL_0..7 on QA..QH, key rows: left half 0..3, right half 4..7),
  * the XIAO reads the rows (ROW_0..5 on D0..D5, finger columns pinky..inner plus the thumbs).
@@ -9,7 +9,7 @@
  */
 
 #include <dt-bindings/pinctrl/nrf-pinctrl.h>
-#include "mnhttn48_unibody-layouts.dtsi"
+#include "mnhttn44_unibody-layouts.dtsi"
 
 &spi2_default {
     group1 {
