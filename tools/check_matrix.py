@@ -19,8 +19,8 @@ from collections import defaultdict
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-SCHEMATIC = REPO / "board" / "mnhttn48-unibody.kicad_sch"
-NETLIST = REPO / "board" / "mnhttn48-unibody.net.xml"
+SCHEMATIC = REPO / "board" / "mnhttn44-unibody.kicad_sch"
+NETLIST = REPO / "board" / "mnhttn44-unibody.net.xml"
 MATRIX = REPO / "tools" / "matrix.json"
 REGISTER, CONTROLLER = "U2", "U1"
 XIAO_D_PINS = {str(pin): pin - 1 for pin in range(1, 7)}   # footprint pads 1..6 are D0..D5

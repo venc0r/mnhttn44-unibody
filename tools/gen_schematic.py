@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Schematic generator for the mnhTTn48 unibody.
+Schematic generator for the mnhTTn44 unibody.
 
     tools/gen_schematic.py
 
-Writes board/mnhttn48-unibody.kicad_sch (root), board/switch.kicad_sch (one sub-sheet per key,
-from the mnhTTn48 template) and board/mnhttn48-unibody.kicad_pro (from the mnhTTn48 project).
+Writes board/mnhttn44-unibody.kicad_sch (root), board/switch.kicad_sch (one sub-sheet per key,
+from the mnhTTn48 template) and board/mnhttn44-unibody.kicad_pro (from the mnhTTn48 project).
 
 Electrical matrix, ZMK col2row with the register as the driven side:
   COL_0..COL_7  74HC595 outputs QA..QH, COL_c = physical key row c on the left half (c 0..3,
@@ -31,7 +31,7 @@ SYMBOLS_DIR = REPO / "tools" / "sch_symbols"
 KEYS_PATH = REPO / "tools" / "keys-mnhttn48.json"
 LAYOUT_PATH = REPO / "board" / "layout.json"
 BOARD_DIR = REPO / "board"
-PROJECT = "mnhttn48-unibody"
+PROJECT = "mnhttn44-unibody"
 NAMESPACE = uuid.UUID("5d1f0c2e-6b7a-4f3e-9c1d-2a8b4e6f0a11")
 FONT = "(effects (font (size 1.27 1.27)))"
 STUB = 2.54

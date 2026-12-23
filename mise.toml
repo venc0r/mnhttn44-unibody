@@ -1,0 +1,66 @@
+[tasks.schematic]
+description = "Generate the schematic and project file from tools/matrix.json, then run ERC"
+run = '''
+python3 -I tools/gen_schematic.py
+mkdir -p board/check
+kicad-cli sch erc --severity-all --output board/check/erc.rpt board/mnhttn44-unibody.kicad_sch
+'''
+
+[tasks.drc]
+description = "Regenerate the PCB with KiCad's Python, DRC summary and key matrix check"
+usage = '''
+flag "--details" help="list every violation with coordinates"
+'''
+run = '''
+#!/usr/bin/env bash
+if [ "${usage_details:-false}" = "true" ]; then tools/drc.sh details; else tools/drc.sh; fi
+'''
+
+[tasks.zmk]
+description = "Generate the ZMK matrix transform and physical layout from board/layout.json"
+run = "python3 -I tools/gen_zmk.py"
+
+# JLCPCB PCB order (their KiCad 9 guide): Gerber X2 with Protel extensions (kicad-cli defaults),
+# Excellon drills in mm, decimal, absolute origin, PTH and NPTH separate, alternate oval mode.
+# F/B.Paste only for a stencil or assembly order.
+[tasks.fab]
+description = "Write the JLCPCB fabrication files to board/out/ and board/out.zip"
+dir = "board"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+rm -rf out out.zip
+mkdir -p out
+kicad-cli pcb export gerbers --layers F.Cu,B.Cu,F.Mask,B.Mask,F.Silkscreen,B.Silkscreen,Edge.Cuts \
+  --output out/ mnhttn44-unibody.kicad_pcb
+kicad-cli pcb export drill --format excellon --drill-origin absolute --excellon-units mm \
+  --excellon-zeros-format decimal --excellon-oval-format alternate --excellon-separate-th \
+  --output out/ mnhttn44-unibody.kicad_pcb
+zip -rv out.zip out
+'''
+
+[tasks.firmware]
+description = "Build the ZMK firmware in a container, like ZMK v0.3's GitHub workflow, from this checkout"
+usage = '''
+flag "--config <dir>" help="zmk-config config/ dir with your keymap and conf, default: the shield's example keymap"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+config_mount=() config_arg=()
+if [ -n "${usage_config:-}" ]; then
+  config_mount=(-v "$(realpath "$usage_config"):/config:ro")
+  config_arg=(-DZMK_CONFIG=/config)
+fi
+mkdir -p .zmk firmware
+podman run --rm -v "$PWD/.zmk:/work" -v "$PWD:/mnhttn44-unibody:ro" "${config_mount[@]}" -w /work \
+  docker.io/zmkfirmware/zmk-build-arm:stable bash -c '
+    set -e
+    [ -d .west ] || west init -m https://github.com/zmkfirmware/zmk --mr v0.3 --mf app/west.yml
+    west update --fetch-opt=--filter=tree:0
+    west zephyr-export
+    west build -p -s zmk/app -d build -b seeeduino_xiao_ble -- \
+      -DSHIELD=mnhttn44_unibody -DZMK_EXTRA_MODULES=/mnhttn44-unibody '"${config_arg[*]}"
+cp .zmk/build/zephyr/zmk.uf2 firmware/mnhttn44_unibody-seeeduino_xiao_ble-zmk.uf2
+echo "firmware/mnhttn44_unibody-seeeduino_xiao_ble-zmk.uf2"
+'''

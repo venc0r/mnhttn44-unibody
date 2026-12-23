@@ -1,5 +1,5 @@
 /*
- * Example keymap for the mnhTTn48 unibody (44 keys): four rows of ten, four thumbs.
+ * Example keymap for the mnhTTn44 unibody (44 keys): four rows of ten, four thumbs.
  * The real layout lives in the user's zmk-config; this one only shows the key order.
  */
 
