@@ -39,22 +39,6 @@ kicad-cli pcb export drill --format excellon --drill-origin absolute --excellon-
 zip -rv out.zip out
 '''
 
-[tasks."check:baseline"]
-description = "Write the PCB verification artefacts to board/check/baseline, before a change"
-dir = "board"
-run = "./check.sh generate check/baseline"
-
-[tasks.check]
-description = "Compare the PCB against board/check/baseline: DRC, Gerbers, drills, positions, rasters"
-dir = "board"
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-[ -d check/baseline ] || { echo "no baseline, run 'mise run check:baseline' before the change" >&2; exit 1; }
-./check.sh generate check/current
-./check.sh compare check/baseline check/current
-'''
-
 [tasks.firmware]
 description = "Build the ZMK firmware in a container, like ZMK v0.3's GitHub workflow, from this checkout"
 usage = '''

@@ -63,8 +63,6 @@ needs KiCad's own Python (pcbnew), `tools/drc.sh` wraps generation and DRC:
 mise run drc            # regenerate the board, DRC summary and key matrix check
 mise run drc --details  # every violation with coordinates
 tools/check_matrix.py   # key matrix from the netlist vs tools/matrix.json, prints the grid
-mise run check:baseline # before a board change: DRC, Gerbers, drills, positions, rasters
-mise run check          # after it: compare against the baseline
 ```
 
 KiCad 10 project in [board/](board/), footprints in `board/mnhttn.pretty` (copied from mnhTTn48

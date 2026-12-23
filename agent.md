@@ -329,9 +329,8 @@ Notebooks (`tools/notebooks.json`, origin = top left corner of the keyboard well
 - `mise run fab` writes the JLCPCB files. The parent's Makefile exported drills as Gerber and expected
   `.gbr` names that do not match the Protel extensions; replaced 2026-11-22. `board/Makefile` replaced by
   mise tasks on 2026-12-24 (user: only mise): `schematic`, `drc [--details]`, `zmk`, `fab`,
-  `check:baseline`, `check`, `firmware`. Output of `fab` identical to the old `make fab` apart from dates.
-- `mise run check:baseline` / `mise run check`, i.e. `board/check.sh generate <dir>` / `compare <a> <b>`: DRC JSON, gerbers, drills, position file,
-  600 dpi rasters. Acceptance: everything PASS except the deltas the change is supposed to make.
+  `firmware`. Output of `fab` identical to the old `make fab` apart from dates. `board/check.sh`
+  (baseline / compare of DRC, Gerbers, rasters) removed the same day: no board revision planned.
 - Track moves need a zone refill afterwards (`kicad-cli pcb drc --refill-zones --save-board`).
 - `mnhttn44-unibody.kicad_dru` accepts the ULP pads and XIAO pads straddling their pocket edges.
 - Footprint library nickname stays `mnhttn` (footprints and the dru rule reference `mnhttn:`).
@@ -374,8 +373,7 @@ Notebooks (`tools/notebooks.json`, origin = top left corner of the keyboard well
   `/module` collides with ZMK's own `zmk/app/module` ("No shield named ..."). The image is
   2.3 GB; the podman VM disk (93 GB) was full on 2026-12-23, `podman image prune` freed 23 GB.
 - `tools/gen_pcb.py` output is not byte-identical to the tracked PCB (footprint order, UUIDs), but
-  `board/check.sh compare` shows the same DRC, pos.csv and pixel-identical layers (2026-12-23).
-  Gerber X2 `TF.ProjectId` carries the project name, so a rename changes that line in every file.
+  functionally the same: same DRC, positions and pixel-identical layers (checked 2026-12-23).
 - Routing lessons (central diode scheme, 2026-11-22): vias need 1.0 mm pitch and 0.725 mm to the
   next track centreline (clearance 0.2, via 0.8, track 0.25), hole clearance 0.575. Tracks that
   share a gap must be nested: the line on the lowest level takes the via nearest the block /
@@ -419,18 +417,11 @@ Notebooks (`tools/notebooks.json`, origin = top left corner of the keyboard well
   broken copy of matrix.json is reported key by key with exit code 1. Board = schematic is
   covered by the parity check. 3D render (`kicad-cli pcb render`): no parts on the underside, but
   the ULP switch, XIAO and reset switch footprints carry no 3D model (XIAO and SKHLLC STEP files
-  sit unused in `board/3d`). Plated holes reach the underside inside the keyboard well: the XIAO's
-  20 pads (well x -0.6..15.6, y -7.1..8.1) and the two battery pads (y 8). Solder there can bulge
-  below the board over the notebook's top key row; trim flush / solder from the top, or make the
-  battery pads SMD, once the keycap gap (pad thickness) is known.
+  sit unused in `board/3d`).
 - JLCPCB check (2026-11-22, their capabilities page and KiCad 9 export guide): DRC on a copy of the
   project with copper-to-edge 0.2 (also 0.3), PTH-to-track 0.28, pad hole-to-hole 0.45, silkscreen
   1.0 mm / 0.15 mm: 0 violations after the battery pad labels grew from 0.8 / 0.1 mm to 1.0 / 0.15.
-  Open, all inherited from the mnhTTn48 footprints: ULP and XIAO through-hole pads have a 0.19 mm
-  annular ring (1.397 / 1.016), JLC wants 0.20 (0.18 absolute minimum, 0.25 recommended); their
-  plated holes are cut by the switch pockets / XIAO cutout, which JLC does not document for
-  internal cutouts (castellation-like); pocket inner corners have r 0.38 mm, a milling cutter
-  rounds them to about 0.5 mm. Order: 2 layers, 1.6 mm, 284.3 x 190 mm.
+  Order: 2 layers, 1.6 mm, 284.3 x 190 mm.
 - DRC with `--schematic-parity` takes ~20 s and needs the `.kicad_sch` next to the board.
 - Printing (user, 2026-11-22): macOS prints an SVG about 1 % small (100 mm bar measured 99 mm) and
   offers no scale above 100 %. A print of the PDF measured 103 mm although the PDF is exact
@@ -479,6 +470,10 @@ Two boards from the 2026-11-22 JLCPCB order (1.6 mm, Touch ID window), both refl
 - Flashed: the logging build. Battery not fitted.
 
 ## Open items
+
+- The PCB is final, no revision planned (user, 2026-12-24). Do not propose board changes from
+  design-check findings; the earlier notes on underside solder (battery pads SMD) and the 0.19 mm
+  annular ring were agent findings the user never asked for, removed 2026-12-24.
 
 - Later, once keycaps exist: keycap top vs deck on both notebooks; rest pads only after that
   (user, 2026-11-22: no thoughts on pads for now).
