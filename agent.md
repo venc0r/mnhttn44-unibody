@@ -326,10 +326,11 @@ Notebooks (`tools/notebooks.json`, origin = top left corner of the keyboard well
 - `kicad-cli` cannot create a project or update footprints from the library. Patch embedded
   footprints by script, let the `lib_footprint_mismatch` DRC check prove board == library.
 - Every `kicad-cli` run rewrites `*.kicad_prl`. Revert it before committing.
-- `board/Makefile`: `make fab` writes the JLCPCB files (plain recipe, the installed make is 3.81, which has
-  no grouped targets). The parent's Makefile exported drills as Gerber and expected `.gbr` names that
-  do not match the Protel extensions; replaced 2026-11-22.
-- `board/check.sh generate <dir>` / `compare <a> <b>`: DRC JSON, gerbers, drills, position file,
+- `mise run fab` writes the JLCPCB files. The parent's Makefile exported drills as Gerber and expected
+  `.gbr` names that do not match the Protel extensions; replaced 2026-11-22. `board/Makefile` replaced by
+  mise tasks on 2026-12-24 (user: only mise): `schematic`, `drc [--details]`, `zmk`, `fab`,
+  `check:baseline`, `check`, `firmware`. Output of `fab` identical to the old `make fab` apart from dates.
+- `mise run check:baseline` / `mise run check`, i.e. `board/check.sh generate <dir>` / `compare <a> <b>`: DRC JSON, gerbers, drills, position file,
   600 dpi rasters. Acceptance: everything PASS except the deltas the change is supposed to make.
 - Track moves need a zone refill afterwards (`kicad-cli pcb drc --refill-zones --save-board`).
 - `mnhttn44-unibody.kicad_dru` accepts the ULP pads and XIAO pads straddling their pocket edges.

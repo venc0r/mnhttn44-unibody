@@ -45,12 +45,13 @@ external tools and asks the viewer not to scale it.
 ## Schematic
 Generated, not drawn: `tools/gen_schematic.py` writes the root sheet, the switch sub-sheet and
 the project file into [board/](board/). The matrix is one 74HC595 (8 driven columns) x 6 XIAO
-inputs, see `tools/matrix.json`. Check with
+inputs, see `tools/matrix.json`. Generate and run ERC (report in `board/check/erc.rpt`) with
 
 ```sh
-tools/gen_schematic.py
-kicad-cli sch erc --severity-all board/mnhttn44-unibody.kicad_sch
+mise run schematic
 ```
+
+All tasks are in `mise.toml`, `mise tasks` lists them.
 
 ## PCB
 Generated as well: `tools/gen_pcb.py` places the switches from `board/layout.json`, the diodes
@@ -59,16 +60,18 @@ reachable while typing), the shift register between the halves and routes the wh
 needs KiCad's own Python (pcbnew), `tools/drc.sh` wraps generation and DRC:
 
 ```sh
-tools/drc.sh            # regenerate the board, DRC summary and key matrix check
-tools/drc.sh details    # every violation with coordinates
+mise run drc            # regenerate the board, DRC summary and key matrix check
+mise run drc --details  # every violation with coordinates
 tools/check_matrix.py   # key matrix from the netlist vs tools/matrix.json, prints the grid
+mise run check:baseline # before a board change: DRC, Gerbers, drills, positions, rasters
+mise run check          # after it: compare against the baseline
 ```
 
 KiCad 10 project in [board/](board/), footprints in `board/mnhttn.pretty` (copied from mnhTTn48
 plus SOIC-16 and 0603 from the KiCad library). 1.6 mm, 2 layers.
 
 Fabrication files for JLCPCB (Gerber X2 with Protel extensions, Excellon drills, settings from
-their KiCad guide): `make -C board fab` writes `board/out/` and `board/out.zip` (not tracked).
+their KiCad guide): `mise run fab` writes `board/out/` and `board/out.zip` (not tracked).
 Order 2 layers, 1.6 mm thickness, 284.3 x 190 mm.
 
 ## Parts
@@ -135,5 +138,5 @@ mise run firmware --config ../zmk-config/config       # your keymap and conf
 Keymap order: four rows of ten (left pinky to inner, right inner to pinky), then the thumbs left
 outer, left inner, right inner, right outer. The 74HC595 drives COL_0..7 (QA..QH), the XIAO reads
 ROW_0..5 on D0..D5, `col2row`; SPI on D8 (SCK), D10 (MOSI), D9 (latch as chip select).
-`tools/gen_zmk.py` writes the matrix transform and the physical layout (ZMK Studio) from
+`mise run zmk` (`tools/gen_zmk.py`) writes the matrix transform and the physical layout (ZMK Studio) from
 `board/layout.json` and `tools/matrix.json`, `tools/check_matrix.py` checks the wiring.
